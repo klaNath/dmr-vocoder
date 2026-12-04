@@ -2,17 +2,15 @@
 
   python vocoder_bench.py time           milliseconds a frame: decoder, encoder and the encoder's steps; the cost of
                                          soft-float and integer operations (CPU clock 168 MHz)
-  python vocoder_bench.py exact [frames] bit-exact check: the radio's encoder and decoder against bin/ambe_cli
+  python vocoder_bench.py exact [frames] bit-exact check: the radio's encoder and decoder against bin/ambe_cli.exe
                                          (the same C code on the PC), frame by frame on out/zh6_input.wav
                                          (zh6_input.py; default 200 frames from frame 100)
-  --port P                               the cable (default COM6 on Windows, /dev/ttyUSB0 elsewhere)
 
 The radio: OpenDMR firmware built in ../src (its build/opendmr.elf gives the addresses: the ELF must be the
 image on the radio), idle on an FM channel, not in hotspot mode, cable in. On a DMR channel the radio's own audio
 uses the vocoder at the same time and the results are wrong.
 """
 
-import argparse
 import struct
 import sys
 
@@ -20,10 +18,9 @@ import numpy as np
 
 import c_eval
 import zh6_input
-from radio_link import PORT, Link, symbols
+from radio_link import Link, symbols
 
 MHZ = 168
-port = PORT  # the cable, --port
 
 
 def to_bytes(bits72):
@@ -32,7 +29,7 @@ def to_bytes(bits72):
 
 def our_vocoder(names=()):
     """The link, with our vocoder in its RAM (loaded at the first DMR call: loaded now if not yet)."""
-    link = Link(port, names=("vocoder_sync",) + tuple(names))
+    link = Link(names=("vocoder_sync",) + tuple(names))
     link.call(link.s["vocoder_sync"])
     return link
 
@@ -98,13 +95,10 @@ def exact(nframes=200, start=100):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", nargs="?", default="time", choices=("time", "exact"))
-    ap.add_argument("frames", nargs="?", type=int, default=200)
-    ap.add_argument("--port", default=PORT)
-    a = ap.parse_args()
-    port = a.port
-    if a.what == "time":
+    what = sys.argv[1] if len(sys.argv) > 1 else "time"
+    if what == "time":
         time_it()
+    elif what == "exact":
+        sys.exit(0 if exact(*map(int, sys.argv[2:3])) else 1)
     else:
-        sys.exit(0 if exact(a.frames) else 1)
+        sys.exit(__doc__)

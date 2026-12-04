@@ -15,7 +15,7 @@ The same algorithm exists in three implementations:
 
 **Status**: the fixed-point C version transmits and receives on a DM-32 radio (CK803S, 168 MHz) and works over the
 air with commercial DMR radios. Per frame, decoding takes 2.40 ms and encoding 13.1 ms; it uses 53.4 KB of RAM.
-The radio's output is bit-exact with `bin/ambe_cli` on the PC. PESQ on six Chinese sentences (zh6), decoded
+The radio's output is bit-exact with `bin/ambe_cli.exe` on the PC. PESQ on six Chinese sentences (zh6), decoded
 by DVSI's decoder: our encoder 3.13, DVSI's own encoder 2.97.
 
 - Algorithm: `docs/algorithm.md` (in Chinese)
@@ -55,7 +55,7 @@ as an error when wrong.
 | `ref/` | Reference sources (mbelib, dsd, OP25, PESQ), **not in git**, fetched by `fetch_refs.sh` |
 | `bin/` | Output of `c/build.sh`, **not in git** |
 | `out/` | Test output (plots, WAVs, caches), **not in git** |
-| `tools/` | Building and running md380-emu (a second DVSI reference) on Linux or in WSL |
+| `tools/` | Building and running md380-emu (a second DVSI reference) in WSL |
 
 ## Setup
 
@@ -63,8 +63,8 @@ The PC-only tests need steps 1 to 4, the md380 tests also need step 5. For the r
 
 1. **Python 3** and packages: `pip install -r requirements.txt` (numpy, scipy, matplotlib, pystoi; pyserial for the
    radio tests).
-2. **Reference sources**: `sh fetch_refs.sh` → `ref/`. `c/build.sh` needs the PESQ code, mbelib and dsd
-   from there; `py/gen_tables.py` needs mbelib.
+2. **Reference sources**: `sh fetch_refs.sh` → `ref/`. `c/build.sh` needs the PESQ code from there;
+   `py/gen_tables.py` needs mbelib.
 3. **DVSI test vectors**: DVSI's public AMBE-3000 test package <https://www.dvsinc.com/get-hdk_3000/hdkiso/tv.zip>
    (about 520 MB, page <https://www.dvsinc.com/dlapps/appsoft.shtml>). Unpack `dam.pcm`, `clean.pcm`, `noisy.pcm`
    from its root and the `r33/` directory into `data/dvsi/`. Rate r33 is the 3600x2450 that DMR uses:
@@ -73,15 +73,12 @@ The PC-only tests need steps 1 to 4, the md380 tests also need step 5. For the r
      the reference answer for a decoder;
    - `_e1` / `_e2` / `_e5` / `_e10_hd`: hard-decision bits with 1 to 10 % bit errors, `_sd` soft decision,
      `_dtx` with silence suppression.
-4. **The C programs for the PC**: `sh c/build.sh` → `bin/pesq_nb`, `bin/vocoder_c`, `bin/ambe_cli`, `bin/ambe_ref`,
-   `bin/dstar_cli`, `bin/dstar_mbelib` (on Windows with `.exe` and the library `vocoder_c.dll`; `vocoder_c.so` on
-   Linux, `vocoder_c.dylib` on macOS).
-   It uses the gcc in PATH; on Windows that is MinGW-w64, and the script first puts
-   `../toolchain/winlibs/mingw64/bin` at the front of PATH, so that one is used if it is there.
+4. **The C programs for the PC**: `sh c/build.sh` → `bin/pesq_nb.exe`, `bin/vocoder_c.dll`, `bin/ambe_cli.exe`,
+   `bin/ambe_ref.exe`. It uses the gcc (MinGW-w64) in PATH; the script first puts `../toolchain/winlibs/mingw64/bin`
+   at the front of PATH, so that one is used if it is there.
 5. **md380-emu** (optional; a second DVSI reference, much faster than the radio): the DVSI vocoder of the MD-380
-   firmware, run under qemu (Linux only, so not on macOS). On Linux: `bash tools/build_md380emu.sh`; on Windows, in
-   WSL (Ubuntu 22.04): `wsl -u root -- bash /mnt/<repo path>/tools/build_md380emu.sh`. The apt packages it needs are
-   listed at the top of the script. It is bit-exact with the DM-32's stock codec, so it
+   firmware, run under qemu. In WSL (Ubuntu 22.04): `wsl -u root -- bash /mnt/<repo path>/tools/build_md380emu.sh`;
+   the apt packages it needs are listed at the top of the script. It is bit-exact with the DM-32's stock codec, so it
    can stand in for the radio in every comparison with "stock".
 
 The test speech zh6 (`out/zh6_input.wav`: THCHS-30 sentences D4, D6, D7, D8, D11 and D12, band-passed to
@@ -123,9 +120,8 @@ call functions through the debug commands over the programming cable. Conditions
 
 - The radio runs the OpenDMR firmware, and this repository is OpenDMR's submodule: the scripts take the function
   addresses from `../src/build/opendmr.elf` (**the ELF must come from the same build as the firmware in the
-  radio**) and use `csky-elfabiv2-nm` from `../toolchain/` (else one in PATH, else the host's `nm`).
-- The radio is on, idle on an **FM channel**, not in hotspot mode, cable on COM6 on Windows, `/dev/ttyUSB0` elsewhere
-  (each script has `--port`; on macOS give it, for example `--port /dev/cu.usbserial-...`). On a
+  radio**) and use `csky-elfabiv2-nm` from `../toolchain/`.
+- The radio is on, idle on an **FM channel**, not in hotspot mode, cable on COM6 (each script has `--port`). On a
   DMR channel the radio's own audio uses the vocoder at the same time, and the results are wrong.
 - pyserial.
 

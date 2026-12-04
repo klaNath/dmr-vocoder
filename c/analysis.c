@@ -1,7 +1,6 @@
 /*
  * The encoder's harmonic fit in C (py/ambe_analysis.py Analyzer.fit, which calls this through ctypes when
- * bin/vocoder_c.dll / .so / .dylib is there; c/build.sh builds it). Doubles throughout, the same arithmetic as the
- * Python.
+ * bin/vocoder_c.dll is there; c/build.sh builds it). Doubles throughout, the same arithmetic as the Python.
  *
  * For each harmonic l = 1..L of w0 (rad / sample), over the spectrum bins k with (l - 0.5) w0 <= w_k < (l + 0.5) w0
  * (w_k = 2 pi k / nfft, 0 < w_k < pi not required): the window's transform W shifted to l w0, the least-squares
@@ -10,11 +9,7 @@
  */
 #include <math.h>
 
-#ifdef _WIN32
 #define EXPORT __declspec(dllexport)
-#else
-#define EXPORT /* exported by default in a .so / .dylib */
-#endif
 
 static void window_at(double dw, const double *wt_re, const double *wt_im, int nwt, double *re, double *im)
 {

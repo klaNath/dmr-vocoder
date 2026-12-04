@@ -4,7 +4,6 @@
  * package (MIT wrapper, ITU licence for the algorithm: research and evaluation only). The code is not in this
  * repository: vocoder/c/build.sh fetches it into vocoder/ref/pesq.
  */
-#include <math.h> /* before pesq.h: its gamma macro breaks glibc's gamma() declaration */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
