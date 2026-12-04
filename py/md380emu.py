@@ -1,5 +1,5 @@
-"""The Tytera MD-380 firmware's DVSI AMBE+2 vocoder (md380tools' md380-emu under qemu, on Linux or in WSL;
-tools/build_md380emu.sh) as an encoder / decoder for the tests: a DVSI reference, far faster than a radio
+"""The Tytera MD-380 firmware's DVSI AMBE+2 vocoder (md380tools' md380-emu under qemu in WSL; tools/build_md380emu.sh)
+as an encoder / decoder for the tests: a DVSI reference, far faster than a radio
 (25 s of speech: encode 1 s, decode 0.6 s).
 
 Frames are 49-bit lists in our d49 order (ambe_frame.decode_frame), which is the order of the .amb files md380-emu
@@ -22,11 +22,8 @@ def _wsl(path):
 
 
 def _run(verb, src, dst):
-    if os.name == "nt":  # md380-emu is in WSL, built there as root
-        cmd = ["wsl", "-u", "root", "--", "bash", _wsl(SCRIPT), verb, _wsl(src), _wsl(dst)]
-    else:
-        cmd = ["bash", SCRIPT, verb, src, dst]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(["wsl", "-u", "root", "--", "bash", _wsl(SCRIPT), verb, _wsl(src), _wsl(dst)],
+                       capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError("md380-emu %s: %s" % (verb, r.stderr.strip()))
 

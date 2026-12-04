@@ -1,16 +1,14 @@
 #!/bin/bash
-# Build md380tools' md380-emu in ~/md380tools, on Linux or in WSL (Ubuntu 22.04; as root there): the Tytera MD-380
-# firmware D002.032's DVSI AMBE+2 vocoder under qemu-user, a reference encoder / decoder.
+# Build md380tools' md380-emu in WSL (Ubuntu 22.04; run as root): the Tytera MD-380 firmware D002.032's DVSI AMBE+2
+# vocoder under qemu-user, a reference encoder / decoder.
 # It is an external test tool: nothing of it goes into this repository or the firmware.
 #
-#   bash tools/build_md380emu.sh                                              (Linux)
-#   wsl -u root -- bash /mnt/e/exam/OpenDMR/vocoder/tools/build_md380emu.sh   (Windows)
+#   wsl -u root -- bash /mnt/e/exam/OpenDMR/vocoder/tools/build_md380emu.sh
 #
 # Needs: apt install gcc-arm-linux-gnueabi libc6-dev-armel-cross binutils-arm-linux-gnueabi qemu-user-static git make
-#        (Ubuntu 25.10 and later: qemu-user in place of qemu-user-static)
-# Result: ~/md380tools/emulator/md380-emu (run with qemu-arm-static, or qemu-arm); py/md380emu.py drives it.
+# Result: /root/md380tools/emulator/md380-emu (run with qemu-arm-static); py/md380emu.py drives it.
 set -e
-cd "$HOME"
+cd /root
 [ -d md380tools ] || git clone -q --depth 1 https://github.com/travisgoodspeed/md380tools.git
 cd md380tools/firmware
 # downloads the original firmware zip, checks it and unwraps it
@@ -26,4 +24,4 @@ grep -q 'packed\[4\]=0;' ambe.c
 grep -q 'if (frame >= 0)' ambe.c
 make -s md380-emu
 ls -la md380-emu
-echo "built $HOME/md380tools/emulator/md380-emu"
+echo "built /root/md380tools/emulator/md380-emu"

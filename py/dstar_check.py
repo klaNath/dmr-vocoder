@@ -6,7 +6,7 @@ per-frame energy (our phases are not mbelib's, so not the samples). Writes both 
 
   python py/dstar_check.py en_GB.ambe     (an ircDDBGateway announcement file: "AMBE" + 9-byte frames)
 
-Needs bin/dstar_cli and bin/dstar_mbelib (c/build.sh).
+Needs bin/dstar_cli.exe and bin/dstar_mbelib.exe (c/build.sh).
 """
 import os
 import subprocess
@@ -17,11 +17,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIN = os.path.join(HERE, "..", "bin")
-EXE = ".exe" if os.name == "nt" else ""  # the names c/build.sh gives
 
 
 def run(exe, src, out):
-    r = subprocess.run([os.path.join(BIN, exe + EXE), src, out], capture_output=True, text=True, check=True)
+    r = subprocess.run([os.path.join(BIN, exe), src, out], capture_output=True, text=True, check=True)
     return r.stdout.strip()
 
 
@@ -41,8 +40,8 @@ def to_wav(raw, path):
 def main():
     src = sys.argv[1]
     base = os.path.splitext(src)[0]
-    print("ours:  ", run("dstar_cli", src, base + "_ours.raw"))
-    print("mbelib:", run("dstar_mbelib", src, base + "_mbelib.raw"))
+    print("ours:  ", run("dstar_cli.exe", src, base + "_ours.raw"))
+    print("mbelib:", run("dstar_mbelib.exe", src, base + "_mbelib.raw"))
     a = np.fromfile(base + "_ours.raw", "<i2")
     b = np.fromfile(base + "_mbelib.raw", "<i2")
     fa, fb = frame_db(a), frame_db(b)

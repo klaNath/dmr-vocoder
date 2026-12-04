@@ -90,14 +90,11 @@ def window_at(dw):
 
 
 def _load_c():
-    """bin/vocoder_c.dll / .so / .dylib (c/analysis.c, built by c/build.sh), or None: then the Python below does the
-    work."""
+    """bin/vocoder_c.dll (c/analysis.c, built by c/build.sh), or None: then the Python below does the work."""
     import ctypes
     import os
-    import sys
 
-    lib = "vocoder_c" + {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin", lib)
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin", "vocoder_c.dll")
     if not os.path.exists(path) or os.environ.get("VOCODER_NO_C"):
         return None
     lib = ctypes.CDLL(os.path.abspath(path))
@@ -238,7 +235,7 @@ class Analyzer:
         L = int(0.4627 / (w0 / (2 * np.pi))) if lmax is None else lmax
         if _C is not None:
             return _c_fit(S, w0, L, wt)
-        assert wt is None, "another window needs bin/vocoder_c (c/build.sh)"
+        assert wt is None, "another window needs bin/vocoder_c.dll"
         wk = np.arange(len(S)) * 2 * np.pi / NFFT
         A = np.zeros(L + 1, dtype=complex)
         err = np.zeros(L + 1)
