@@ -19,6 +19,8 @@ import time
 
 import serial
 
+PORT = "COM6" if os.name == "nt" else "/dev/ttyUSB0"  # the cable (macOS: --port /dev/cu.usbserial-...)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "data", "capture")
 
@@ -77,7 +79,7 @@ def setup(link, freq, cc):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("name", nargs="?", default="zh")
-    ap.add_argument("--port", default="COM6")
+    ap.add_argument("--port", default=PORT)
     ap.add_argument("--freq", type=int, default=433450000)
     ap.add_argument("--cc", type=int, default=1)
     ap.add_argument("--seconds", type=float, default=120)

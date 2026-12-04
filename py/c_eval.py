@@ -1,5 +1,5 @@
-"""The C vocoder (bin/ambe_cli.exe, c/ambe, the embedded version) against the Python one and the double reference
-(bin/ambe_ref.exe, c/ref), on the md380_eval.py inputs:
+"""The C vocoder (bin/ambe_cli, c/ambe, the embedded version) against the Python one and the double reference
+(bin/ambe_ref, c/ref), on the md380_eval.py inputs:
 
   encoder: the frames' b0..b8 from C and from ambe_encoder.encode_pcm (how many frames agree, field by field),
            and PESQ / STOI of both through md380's decoder;
@@ -23,8 +23,9 @@ from compare import OUT
 from md380_eval import inputs, ours_decode, scores
 
 BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin")
-CLI = os.path.join(BIN, "ambe_cli.exe")
-REF = os.path.join(BIN, "ambe_ref.exe")
+EXE = ".exe" if os.name == "nt" else ""  # the names c/build.sh gives
+CLI = os.path.join(BIN, "ambe_cli" + EXE)
+REF = os.path.join(BIN, "ambe_ref" + EXE)
 TMP = os.path.join(OUT, "tmp")
 os.makedirs(TMP, exist_ok=True)
 

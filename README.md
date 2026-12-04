@@ -12,7 +12,7 @@ DMR 用的 AMBE+2 半速率声码器（3600x2450：每 20 ms 一帧，49 bit 参
 | C 定点 | `c/ambe/` | 嵌入式用，没有 FPU 也能跑：整数和查表，每帧只有几次 float |
 
 **现状**：C 定点版已在 DM-32 电台（CK803S，168 MHz）上实际收发，空中和商用 DMR 电台互通。
-每帧解码 2.40 ms、编码 13.1 ms，占 RAM 53.4 KB。电台上的输出和电脑上的 `bin/ambe_cli.exe` 逐位一致。
+每帧解码 2.40 ms、编码 13.1 ms，占 RAM 53.4 KB。电台上的输出和电脑上的 `bin/ambe_cli` 逐位一致。
 六句中文（zh6）经 DVSI 解码器的 PESQ：我们的编码器 3.13，DVSI 自己的编码器 2.97。
 
 - 算法：`docs/algorithm.md`
@@ -48,25 +48,27 @@ dsd 的 dW/dX）。帧的纠错、谱幅度的解码和合成和 AMBE+2 共用�
 | `ref/` | 参考源码（mbelib、dsd、OP25、PESQ），**不进 git**，`fetch_refs.sh` 拉取 |
 | `bin/` | `c/build.sh` 的输出，**不进 git** |
 | `out/` | 测试的输出（图、WAV、缓存），**不进 git** |
-| `tools/` | 在 WSL 里编译、运行 md380-emu（第二个 DVSI 参考） |
+| `tools/` | 在 Linux 或 WSL 里编译、运行 md380-emu（第二个 DVSI 参考） |
 
 ## 准备
 
 只用电脑的测试需要 1～4，用 md380 的需要 5，电台测试另见下面“二”。
 
 1. **Python 3** 和包：`pip install -r requirements.txt`（numpy、scipy、matplotlib、pystoi；电台测试要 pyserial）。
-2. **参考源码**：`sh fetch_refs.sh` → `ref/`。`c/build.sh` 要其中的 PESQ；`py/gen_tables.py` 要 mbelib。
+2. **参考源码**：`sh fetch_refs.sh` → `ref/`。`c/build.sh` 要其中的 PESQ、mbelib 和 dsd；`py/gen_tables.py` 要 mbelib。
 3. **DVSI 测试向量**：DVSI 公开的 AMBE-3000 测试包 <https://www.dvsinc.com/get-hdk_3000/hdkiso/tv.zip>
    （约 520 MB，页面 <https://www.dvsinc.com/dlapps/appsoft.shtml>）。把根目录的 `dam.pcm`、`clean.pcm`、`noisy.pcm`
    和 `r33/` 目录解压到 `data/dvsi/`。r33 就是 DMR 用的 3600x2450：
    - `dam.pcm` 等：原始输入，8 kHz 16 bit 小端；
    - `r33/<名>.bit`：DVSI 编码器的输出，每帧 9 字节；`r33/<名>.pcm`：DVSI 解码这些比特的结果，是解码器的标准答案；
    - `_e1` / `_e2` / `_e5` / `_e10_hd`：误码率 1～10 % 的硬判决比特，`_sd` 软判决，`_dtx` 带静音压缩。
-4. **电脑上的 C 程序**：`sh c/build.sh` → `bin/pesq_nb.exe`、`bin/vocoder_c.dll`、`bin/ambe_cli.exe`、`bin/ambe_ref.exe`。
-   用 PATH 里的 gcc（MinGW-w64）；脚本会先把 `../toolchain/winlibs/mingw64/bin` 加到 PATH 前面，有就用那个。
+4. **电脑上的 C 程序**：`sh c/build.sh` → `bin/pesq_nb`、`bin/vocoder_c`、`bin/ambe_cli`、`bin/ambe_ref`、`bin/dstar_cli`、
+   `bin/dstar_mbelib`（Windows 上带 `.exe`，库是 `vocoder_c.dll`；Linux 上是 `vocoder_c.so`，macOS 上是
+   `vocoder_c.dylib`）。用 PATH 里的 gcc；
+   在 Windows 上是 MinGW-w64，脚本会先把 `../toolchain/winlibs/mingw64/bin` 加到 PATH 前面，有就用那个。
 5. **md380-emu**（可选，第二个 DVSI 参考，比用电台快得多）：MD-380 固件里的 DVSI 声码器在 qemu 下运行。
-   在 WSL（Ubuntu 22.04）里：`wsl -u root -- bash /mnt/<仓库路径>/tools/build_md380emu.sh`，
-   需要的 apt 包写在脚本开头。它和 DM-32 原厂的编解码器逐位相同，所以“原厂”的对比都可以用它代替电台。
+   只能在 Linux 下运行（macOS 不行）。Linux 上：`bash tools/build_md380emu.sh`；Windows 上在 WSL（Ubuntu 22.04）里：
+   `wsl -u root -- bash /mnt/<仓库路径>/tools/build_md380emu.sh`。需要的 apt 包写在脚本开头。它和 DM-32 原厂的编解码器逐位相同，所以“原厂”的对比都可以用它代替电台。
 
 测试语音 zh6（`out/zh6_input.wav`：THCHS-30 的 D4、D6、D7、D8、D11、D12 六句，带通 300～3400 Hz、电平 RMS 3000，
 58 秒）由 `python py/zh6_input.py` 生成；用到它的脚本发现没有会自动生成。
@@ -103,8 +105,10 @@ python md380_eval.py ambe_analysis.VOICED_ERR=0.5        # 试一个参数，看
 把 DM-32 当作“装着原厂 DVSI 编解码器和我们 C 定点版的设备”来用，通过写频线的调试命令写内存、调用函数。条件：
 
 - 电台装 OpenDMR 固件，并且这个仓库是 OpenDMR 的子模块：脚本从 `../src/build/opendmr.elf` 取函数地址
-  （**ELF 必须和电台里的固件是同一次编译**），用 `../toolchain/` 里的 `csky-elfabiv2-nm`。
-- 电台开机、在 **FM 信道**空闲、不在热点模式，写频线在 COM6（各脚本有 `--port`）。DMR 信道上电台自己的
+  （**ELF 必须和电台里的固件是同一次编译**），用 `../toolchain/` 里的 `csky-elfabiv2-nm`（没有就用 PATH 里的，再没有就用
+  系统的 `nm`）。
+- 电台开机、在 **FM 信道**空闲、不在热点模式，写频线在 COM6（Windows）或 `/dev/ttyUSB0`（其他系统；各脚本有
+  `--port`；macOS 上要指定，比如 `--port /dev/cu.usbserial-...`）。DMR 信道上电台自己的
   音频会同时用声码器，结果不对。
 - pyserial。
 

@@ -21,7 +21,7 @@ import time
 
 import numpy as np
 
-from hotspot_capture import Link, frame, setup
+from hotspot_capture import PORT, Link, frame, setup
 
 SILENCE = bytes.fromhex("B9E881526173002A6B")  # AMBE+2 silence frame (MMDVMHost DMR_SILENCE_DATA)
 BS_VOICE_SYNC = bytes.fromhex("755FD7DF75F7")    # base station sourced voice sync, the middle 48 bits of burst A
@@ -178,7 +178,7 @@ def main():
     ap.add_argument("--bpf", type=float, nargs=2, default=(300, 3400))
     ap.add_argument("--gap", type=float, default=0.4)
     ap.add_argument("--save", help="also write the frames to this .bit file")
-    ap.add_argument("--port", default="COM6")
+    ap.add_argument("--port", default=PORT)
     ap.add_argument("--freq", type=int, default=433450000)
     ap.add_argument("--cc", type=int, default=1)
     ap.add_argument("--tg", type=int, default=9)
