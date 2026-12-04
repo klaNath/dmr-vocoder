@@ -1,5 +1,5 @@
 """Perceptual measures of decoded speech against the original: PESQ (ITU-T P.862 narrow band, MOS-LQO 1..4.55,
-vocoder/bin/pesq_nb.exe, built by c/build.sh) and STOI (intelligibility 0..1, pystoi)."""
+vocoder/bin/pesq_nb, built by c/build.sh) and STOI (intelligibility 0..1, pystoi)."""
 
 import os
 import subprocess
@@ -8,7 +8,7 @@ import tempfile
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PESQ_EXE = os.path.join(HERE, "..", "bin", "pesq_nb.exe")
+PESQ_EXE = os.path.join(HERE, "..", "bin", "pesq_nb" + (".exe" if os.name == "nt" else ""))
 
 
 def pesq(ref, deg, fs=8000):
