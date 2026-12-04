@@ -11,6 +11,7 @@ the firmware has no heap.
 """
 
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -19,7 +20,12 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 ELF = os.path.join(ROOT, "src", "build", "opendmr.elf")
-NM = os.path.join(ROOT, "toolchain", "MinGW", "csky-elfabiv2-tools", "bin", "csky-elfabiv2-nm.exe")
+# csky-elfabiv2-nm of ../toolchain, else one in PATH, else the host's GNU nm (it reads the C-SKY ELF's symbols too)
+NM = os.path.join(ROOT, "toolchain", "MinGW", "csky-elfabiv2-tools", "bin",
+                  "csky-elfabiv2-nm" + (".exe" if os.name == "nt" else ""))
+if not os.path.exists(NM):
+    NM = shutil.which("csky-elfabiv2-nm") or "nm"
+PORT = "COM6" if os.name == "nt" else "/dev/ttyUSB0"  # the cable (macOS: --port /dev/cu.usbserial-...)
 # c/stack_tramp.S, assembled (r0 = function, r1 = stack top, r2, r3 = its arguments); uploaded to the free RAM
 TRAMP_CODE = bytes.fromhex(
     "2214eedd00200edd01203b6e876f036f0b6c4f6cf17ba36f0ed90120eed9002002143c782514eedd00200edd01202edd02204edd0320"
@@ -31,7 +37,10 @@ KEEPALIVE_S = 30.0      # idle_activity() this often: the auto power off must no
 
 
 def symbols(names):
-    out = subprocess.run([NM, ELF], capture_output=True, text=True).stdout
+    r = subprocess.run([NM, ELF], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("%s %s: %s" % (NM, ELF, r.stderr.strip()))
+    out = r.stdout
     table = {}
     for line in out.splitlines():
         parts = line.split()
@@ -47,7 +56,7 @@ class Link:
     """The debug commands over the cable and the stack trampoline at the start of the free RAM (self.tramp, the
     scratch buffer after it)."""
 
-    def __init__(self, port="COM6", names=()):
+    def __init__(self, port=PORT, names=()):
         import serial
 
         self.p = serial.Serial(port, 115200, timeout=0.5)
