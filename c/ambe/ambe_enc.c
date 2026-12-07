@@ -1131,9 +1131,10 @@ void ambe_enc_init_dstar(ambe_encoder *e)
 /* D-STAR's silence frame (JARL STD 7.0 6.6), as sent */
 static const uint8_t DSTAR_SILENCE[9] = {0x9E, 0x8D, 0x32, 0x88, 0x26, 0x1A, 0x3F, 0x61, 0xE8};
 
-int ambe_enc_frame(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t out9[9])
+/* 0: no frame yet; 1: d49; 2: D-STAR's standard silence frame (d49 holds its bits) */
+static int encode(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t d49[49])
 {
-    rate = e->dstar ? &RATE_DSTAR : &RATE_DMR;
+    rate =e->dstar ? &RATE_DSTAR : &RATE_DMR;
     dstar_rate = e->dstar;
     memmove(e->x, e->x + N, sizeof(int16_t) * (AMBE_ENC_HIST - N));
     if (e->n_in == 0) {
@@ -1167,7 +1168,6 @@ int ambe_enc_frame(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t out9[9])
     static int16_t sr[NBINS], si[NBINS];
     int ex;
     PROF(0, ex = spectrum(e, k, sr, si));
-    uint8_t d49[49];
     int32_t log2a[58];
     uint32_t en[58];
     int voiced[58];
@@ -1178,16 +1178,32 @@ int ambe_enc_frame(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t out9[9])
         PROF(2, b0 = harmonics(e, sr, si, ex, w0, level, voiced, log2a, en));
         PROF(3, quantize(e, b0, voiced, log2a, en, d49));
     } else if (e->dstar) { /* no silence code in D-STAR's AMBE: its standard silence frame (the mirror decodes it) */
-        memcpy(out9, DSTAR_SILENCE, 9);
-        ambe_dstar_decode_frame(out9, d49);
+        ambe_dstar_decode_frame(DSTAR_SILENCE, d49);
         ambe_dstar_decode_parms(d49, &e->qcur, &e->qprev);
         e->qprev = e->qcur;
-        return 1;
+        return 2;
     } else {
         noise_amplitudes(sr, si, ex, log2a);
         quantize(e, 124, NULL, log2a, NULL, d49);
     }
-    if (e->dstar) {
+    return 1;
+}
+
+int ambe_enc_bits(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t d49[49])
+{
+    return encode(e, in, d49) != 0;
+}
+
+int ambe_enc_frame(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t out9[9])
+{
+    uint8_t d49[49];
+    int r = encode(e, in, d49);
+    if (r == 0) {
+        return 0;
+    }
+    if (r == 2) {
+        memcpy(out9, DSTAR_SILENCE, 9);
+    } else if (e->dstar) {
         ambe_dstar_encode_frame(d49, out9);
     } else {
         ambe_encode_frame(d49, out9);

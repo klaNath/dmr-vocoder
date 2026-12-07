@@ -70,6 +70,9 @@ typedef struct {
 void ambe_dec_init(ambe_decoder *d);
 /* 9 bytes -> 160 samples; returns the frame kind: 'V' voice, 'R' repeat, 'E' erasure, 'T' tone, 'M' muted */
 int ambe_dec_frame(ambe_decoder *d, const uint8_t in9[9], int16_t out[AMBE_N]);
+/* The same from the 49 vocoder bits, for a channel with its own FEC (e.g. System Fusion's DN mode). errs: the bit
+   errors that FEC found, counted as DMR's C0 + C1 corrections: more than 3 repeats the last frame */
+int ambe_dec_bits(ambe_decoder *d, const uint8_t d49[49], int errs, int16_t out[AMBE_N]);
 /* The same for a D-STAR voice frame (9 bytes as on air); D-STAR tone frames are played as silence */
 int ambe_dec_frame_dstar(ambe_decoder *d, const uint8_t in9[9], int16_t out[AMBE_N]);
 
@@ -106,6 +109,8 @@ void ambe_enc_init_dstar(ambe_encoder *e);
    AMBE_ENC_DELAY frames. At the end, push AMBE_ENC_DELAY frames of zeros to get the last ones. */
 #define AMBE_ENC_DELAY 1
 int ambe_enc_frame(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t out9[9]);
+/* The same, giving the 49 vocoder bits without the channel's FEC */
+int ambe_enc_bits(ambe_encoder *e, const int16_t in[AMBE_N], uint8_t d49[49]);
 
 /* profiling (-DAMBE_PROFILE): the user defines both; ambe_enc.c adds APB clocks a step into ambe_prof[] */
 #define AMBE_PROF_N 24

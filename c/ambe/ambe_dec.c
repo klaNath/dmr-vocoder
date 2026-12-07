@@ -17,6 +17,15 @@
 /* gains (py Decoder): output 2.35, unvoiced 0.77, silence frames 0.25; in amp_q4() and synth_noise() */
 #define INTERP_MAX 8
 #define NM 512                   /* the noise's IFFT */
+
+/* The synthesis works in the encoder's scratch area. -DAMBE_DEC_OWN_SCRATCH gives it its own (4 KB), so that one
+   decoder and one encoder can run at the same time (two cores, or two tasks that preempt each other). */
+#ifdef AMBE_DEC_OWN_SCRATCH
+static int32_t dec_scratch[2 * NM];
+#define DEC_SCRATCH dec_scratch
+#else
+#define DEC_SCRATCH ambe_scratch
+#endif
 #define AMAX ((1 << 19) - 1)     /* largest amplitude, Q4 (32768 PCM): x Q12 cosine stays in 32 bits */
 
 /* dual tones: index 128..163 -> (higher, lower) Hz (py ambe_tone.DUAL) */
@@ -170,7 +179,7 @@ static void synth_voiced(ambe_decoder *d, ambe_parms *cur, ambe_parms *prev, int
         }
         cur->PHIl[l] += (uint32_t)AmbePhaseDispQ32[l];
     }
-    int32_t *acc_p = ambe_scratch, *acc_c = ambe_scratch + N;
+    int32_t *acc_p = DEC_SCRATCH, *acc_c = DEC_SCRATCH + N;
     memset(acc_p, 0, sizeof(int32_t) * 2 * N);
     int dw0_small = (int32_t)(cw0 - pw0) < (int32_t)(cw0 / 10) && (int32_t)(pw0 - cw0) < (int32_t)(cw0 / 10);
     for (int l = 1; l <= maxl; l++) {
@@ -250,7 +259,7 @@ static void ifft(int32_t *re, int32_t *im, int n)
 
 static void synth_noise(ambe_decoder *d, const ambe_parms *p, int32_t *out)
 {
-    int32_t *xr = ambe_scratch, *xi = ambe_scratch + NM; /* after synth_voiced */
+    int32_t *xr = DEC_SCRATCH, *xi = DEC_SCRATCH + NM; /* after synth_voiced */
     uint8_t in[NM / 2];
     memset(xr, 0, sizeof(int32_t) * 2 * NM);
     memset(in, 0, sizeof(in));
@@ -506,6 +515,11 @@ int ambe_dec_frame(ambe_decoder *d, const uint8_t in9[9], int16_t pcm[AMBE_N])
 {
     uint8_t d49[49];
     int errs = ambe_decode_frame(in9, d49);
+    return ambe_dec_bits(d, d49, errs, pcm);
+}
+
+int ambe_dec_bits(ambe_decoder *d, const uint8_t d49[49], int errs, int16_t pcm[AMBE_N])
+{
     int32_t out[N];
     int kind;
     memset(out, 0, sizeof(out));
